@@ -10,12 +10,15 @@ import {
 } from "react";
 import type { AppData } from "@/lib/types";
 import { loadData, saveData, normalizeDataFromApi } from "@/lib/store";
+import { loadFromSupabase, supabaseConfigured } from "@/lib/supabase-store";
+
+type DataSource = "supabase" | "sqlite" | "local";
 
 type AppDataCtx = {
   data: AppData;
   persist: (next: AppData) => void;
   ready: boolean;
-  source: "sqlite" | "local";
+  source: DataSource;
   syncing: boolean;
 };
 
@@ -48,12 +51,23 @@ async function saveToApi(data: AppData): Promise<boolean> {
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData | null>(null);
-  const [source, setSource] = useState<"sqlite" | "local">("local");
+  const [source, setSource] = useState<DataSource>("local");
   const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      if (supabaseConfigured()) {
+        const fromCloud = await loadFromSupabase();
+        if (cancelled) return;
+        if (fromCloud) {
+          setData(fromCloud);
+          setSource("supabase");
+          saveData(fromCloud);
+          return;
+        }
+      }
+
       const fromDb = await fetchFromApi();
       if (cancelled) return;
       if (fromDb) {
@@ -73,12 +87,17 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const persist = useCallback((next: AppData) => {
     saveData(next);
     setData(next);
+    if (source === "supabase") {
+      setSyncing(true);
+      setTimeout(() => setSyncing(false), 400);
+      return;
+    }
     setSyncing(true);
     saveToApi(next).then((ok) => {
       if (ok) setSource("sqlite");
       setSyncing(false);
     });
-  }, []);
+  }, [source]);
 
   if (!data) {
     return (

@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <p className="font-semibold text-arm-dark text-sm leading-tight">Eventos 2026</p>
               <p className="text-xs text-slate-500">Agencia Regional de Movilidad</p>
               <p className="text-[10px] text-slate-400 mt-0.5">
-                BD: {source === "sqlite" ? "SQLite" : "local"}
+                BD: {source === "supabase" ? "Supabase" : source === "sqlite" ? "SQLite" : "local"}
                 {syncing ? " · guardando…" : ""}
               </p>
             </div>
