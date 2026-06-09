@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useEditMode } from "@/hooks/useEditMode";
 import { useRol } from "@/hooks/useRol";
 import { useAppData } from "@/hooks/useAppData";
@@ -17,15 +18,46 @@ const NAV = [
   { href: "/nuevo", label: "Nuevo evento", icon: "＋" },
 ];
 
+const MOBILE_NAV = [
+  { href: "/", label: "Tablero", icon: "◫" },
+  { href: "/eventos", label: "Eventos", icon: "☰" },
+  { href: "/seguimiento", label: "Seguimiento", icon: "▤" },
+];
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { editMode, setEditMode, unlock } = useEditMode();
   const { rol, setRol } = useRol();
   const { source, syncing } = useAppData();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [path]);
+
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="w-64 shrink-0 border-r border-slate-200 bg-white flex flex-col">
+    <div className="flex min-h-screen flex-col md:flex-row bg-slate-50">
+      {menuOpen && (
+        <button
+          type="button"
+          aria-label="Cerrar menú"
+          className="fixed inset-0 z-40 bg-black/40 md:hidden"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-[min(18rem,85vw)] shrink-0 border-r border-slate-200 bg-white flex flex-col transition-transform duration-200 md:static md:z-auto md:w-64 md:translate-x-0 ${
+          menuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
         <div className="p-5 border-b border-slate-100">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-arm-blue flex items-center justify-center text-white font-bold text-sm">
@@ -119,7 +151,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto">{children}</main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+          <button
+            type="button"
+            aria-label="Abrir menú"
+            onClick={() => setMenuOpen(true)}
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700"
+          >
+            ☰
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-arm-dark">ARM Eventos 2026</p>
+            <p className="truncate text-xs text-slate-500">
+              BD: {source === "supabase" ? "Supabase" : source === "sqlite" ? "SQLite" : "local"}
+            </p>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-x-hidden overflow-y-auto pb-20 md:pb-0">{children}</main>
+
+        <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+          {MOBILE_NAV.map(({ href, label, icon }) => {
+            const active = path === href || (href !== "/" && path.startsWith(href));
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`flex flex-col items-center gap-0.5 px-1 py-2 text-[10px] font-medium ${
+                  active ? "text-arm-blue" : "text-slate-500"
+                }`}
+              >
+                <span className="text-base leading-none">{icon}</span>
+                <span className="truncate max-w-full">{label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            className="flex flex-col items-center gap-0.5 px-1 py-2 text-[10px] font-medium text-slate-500"
+          >
+            <span className="text-base leading-none">⋯</span>
+            <span>Más</span>
+          </button>
+        </nav>
+      </div>
     </div>
   );
 }

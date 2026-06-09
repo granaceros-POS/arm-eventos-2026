@@ -12,6 +12,11 @@ export const metadata: Metadata = {
   description: "Centro de operación de eventos — Agencia Regional de Movilidad",
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
