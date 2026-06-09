@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --arm-blue: #1a56db;
+  --arm-dark: #1f2937;
+}
+
+body {
+  @apply text-arm-dark antialiased;
+}
+
+input, textarea, select {
+  @apply outline-none focus:ring-2 focus:ring-arm-blue/30 focus:border-arm-blue;
+}

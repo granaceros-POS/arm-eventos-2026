@@ -1,0 +1,10 @@
+.streamlit/secrets.toml
+*.db
+*.env
+.env.local
+__pycache__/
+*.pyc
+.DS_Store
+venv/
+web/node_modules/
+web/.next/
